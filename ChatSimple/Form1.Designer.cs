@@ -42,84 +42,94 @@
             // 
             // txtIP
             // 
-            txtIP.Location = new Point(22, 37);
+            txtIP.Location = new Point(15, 22);
+            txtIP.Margin = new Padding(2, 2, 2, 2);
             txtIP.Name = "txtIP";
-            txtIP.Size = new Size(211, 31);
+            txtIP.Size = new Size(149, 23);
             txtIP.TabIndex = 0;
             // 
             // label1
             // 
             label1.AutoSize = true;
-            label1.Location = new Point(22, 9);
+            label1.Location = new Point(15, 5);
+            label1.Margin = new Padding(2, 0, 2, 0);
             label1.Name = "label1";
-            label1.Size = new Size(27, 25);
+            label1.Size = new Size(17, 15);
             label1.TabIndex = 1;
             label1.Text = "IP";
             // 
             // label2
             // 
             label2.AutoSize = true;
-            label2.Location = new Point(253, 9);
+            label2.Location = new Point(177, 5);
+            label2.Margin = new Padding(2, 0, 2, 0);
             label2.Name = "label2";
-            label2.Size = new Size(64, 25);
+            label2.Size = new Size(42, 15);
             label2.TabIndex = 3;
             label2.Text = "Puerto";
             // 
             // txtPuerto
             // 
-            txtPuerto.Location = new Point(253, 37);
+            txtPuerto.Location = new Point(177, 22);
+            txtPuerto.Margin = new Padding(2, 2, 2, 2);
             txtPuerto.Name = "txtPuerto";
-            txtPuerto.Size = new Size(96, 31);
+            txtPuerto.Size = new Size(68, 23);
             txtPuerto.TabIndex = 2;
             // 
             // btnIniciarServidor
             // 
-            btnIniciarServidor.Location = new Point(388, 34);
+            btnIniciarServidor.Location = new Point(272, 20);
+            btnIniciarServidor.Margin = new Padding(2, 2, 2, 2);
             btnIniciarServidor.Name = "btnIniciarServidor";
-            btnIniciarServidor.Size = new Size(170, 34);
+            btnIniciarServidor.Size = new Size(119, 25);
             btnIniciarServidor.TabIndex = 4;
-            btnIniciarServidor.Text = "Iniciar Server";
+            btnIniciarServidor.Text = "Iniciar ";
             btnIniciarServidor.UseVisualStyleBackColor = true;
             btnIniciarServidor.Click += btnIniciarServidor_Click;
             // 
             // rtbHistorial
             // 
-            rtbHistorial.Location = new Point(22, 119);
+            rtbHistorial.Location = new Point(15, 71);
+            rtbHistorial.Margin = new Padding(2, 2, 2, 2);
             rtbHistorial.Name = "rtbHistorial";
-            rtbHistorial.Size = new Size(536, 235);
+            rtbHistorial.Size = new Size(376, 143);
             rtbHistorial.TabIndex = 5;
             rtbHistorial.Text = "";
             // 
             // label3
             // 
             label3.AutoSize = true;
-            label3.Location = new Point(22, 91);
+            label3.Location = new Point(15, 55);
+            label3.Margin = new Padding(2, 0, 2, 0);
             label3.Name = "label3";
-            label3.Size = new Size(85, 25);
+            label3.Size = new Size(56, 15);
             label3.TabIndex = 6;
             label3.Text = "Mensajes";
             // 
             // txtMensaje
             // 
-            txtMensaje.Location = new Point(22, 397);
+            txtMensaje.Location = new Point(15, 238);
+            txtMensaje.Margin = new Padding(2, 2, 2, 2);
             txtMensaje.Name = "txtMensaje";
-            txtMensaje.Size = new Size(401, 31);
+            txtMensaje.Size = new Size(282, 23);
             txtMensaje.TabIndex = 7;
             // 
             // label4
             // 
             label4.AutoSize = true;
-            label4.Location = new Point(22, 369);
+            label4.Location = new Point(15, 221);
+            label4.Margin = new Padding(2, 0, 2, 0);
             label4.Name = "label4";
-            label4.Size = new Size(77, 25);
+            label4.Size = new Size(51, 15);
             label4.TabIndex = 8;
             label4.Text = "Mensaje";
             // 
             // btnEnviar
             // 
-            btnEnviar.Location = new Point(446, 394);
+            btnEnviar.Location = new Point(312, 236);
+            btnEnviar.Margin = new Padding(2, 2, 2, 2);
             btnEnviar.Name = "btnEnviar";
-            btnEnviar.Size = new Size(112, 34);
+            btnEnviar.Size = new Size(78, 25);
             btnEnviar.TabIndex = 9;
             btnEnviar.Text = "Enviar";
             btnEnviar.UseVisualStyleBackColor = true;
@@ -127,9 +137,9 @@
             // 
             // Form1
             // 
-            AutoScaleDimensions = new SizeF(10F, 25F);
+            AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(594, 450);
+            ClientSize = new Size(416, 270);
             Controls.Add(btnEnviar);
             Controls.Add(label4);
             Controls.Add(txtMensaje);
@@ -140,6 +150,7 @@
             Controls.Add(txtPuerto);
             Controls.Add(label1);
             Controls.Add(txtIP);
+            Margin = new Padding(2, 2, 2, 2);
             Name = "Form1";
             Text = "Chat Simple";
             ResumeLayout(false);
