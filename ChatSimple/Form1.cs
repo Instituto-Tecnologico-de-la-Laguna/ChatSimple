@@ -10,6 +10,12 @@ namespace ChatSimple
         private TcpClient cliente;
         private StreamReader reader;
         private StreamWriter writer;
+
+        private List<StreamWriter> clientesConectados = new List<StreamWriter>();
+
+        private readonly object lockClientes = new object();
+
+        private bool esServidor = false;
         public Form1()
         {
             InitializeComponent();
@@ -24,19 +30,25 @@ namespace ChatSimple
             {
                 if (respuesta == DialogResult.Yes)
                 {
-                    int port = int.Parse(txtPuerto.Text);
-                    TcpListener server = new TcpListener(IPAddress.Any, port);
-                    server.Start();
-                    string ip = getIP();
-                    rtbHistorial.AppendText("Servidor iniciado en la IP y puerto: " 
-                        + ip +":" + port + "\n");
+                    esServidor |= true;
+                    int puerto = int.Parse(txtPuerto.Text);
+                    TcpListener listener = new TcpListener(IPAddress.Any, puerto);
+                    listener.Start();
 
-                    //Esperars que un cliente se conecte de manera asincrona
-                    cliente = await server.AcceptTcpClientAsync();
-                    rtbHistorial.AppendText("Cliente conectado!\n");
 
-                    ConfigurarStreams();
-                    _ = RecibirMensajes();
+               
+                    rtbHistorial.AppendText("Servidor iniciado en la direccion y puerto:  " + getIP()+":" + puerto + "...\r\n");
+                    
+
+                    // Bucle infinito: El servidor nunca deja de aceptar clientes
+                    while (true)
+                    {
+                        TcpClient nuevoCliente = await listener.AcceptTcpClientAsync();
+                        rtbHistorial.AppendText("¡Un nuevo cliente se ha unido a la sala!\r\n");
+
+                        // Manejamos cada cliente en una tarea en segundo plano separada
+                        _ = ManejarCliente(nuevoCliente);
+                    }
                 }
                 else
                 {
@@ -44,12 +56,17 @@ namespace ChatSimple
                     int port = int.Parse(txtPuerto.Text);
 
                     cliente = new TcpClient();
-                    rtbHistorial.AppendText("Conectando al servidor...\n");
+                    rtbHistorial.AppendText("Conectando al servidor...\r\n");
 
                     await cliente.ConnectAsync(ip, port);
-                    rtbHistorial.AppendText("Conectado\n");
+                    rtbHistorial.AppendText("¡Conectado a la sala!\r\n");
 
-                    ConfigurarStreams();
+                   
+
+                    NetworkStream stream = cliente.GetStream();
+                    reader = new StreamReader(stream);
+                    writer = new StreamWriter(stream) { AutoFlush = true };
+
                     _ = RecibirMensajes();
 
                 }
@@ -60,6 +77,73 @@ namespace ChatSimple
                 MessageBox.Show("Error: " + ex.ToString());
             }
 
+        }
+
+        private async Task ManejarCliente(TcpClient cliente)
+        {
+            NetworkStream stream = cliente.GetStream();
+            StreamReader clientReader = new StreamReader(stream);
+            StreamWriter clientWriter = new StreamWriter(stream) { AutoFlush = true };
+
+            // Añadimos el nuevo cliente a nuestra lista segura
+            lock (lockClientes) { clientesConectados.Add(clientWriter); }
+
+            try
+            {
+                while (cliente.Connected)
+                {
+                    // Escucha los mensajes de ESTE cliente en particular
+                    string mensajeRecibido = await clientReader.ReadLineAsync();
+
+                    if (mensajeRecibido != null)
+                    {
+                        // Mostrar en la pantalla del servidor
+                        rtbHistorial.Invoke((MethodInvoker)delegate {
+                            rtbHistorial.AppendText("Cliente: " + mensajeRecibido + "\r\n");
+                        });
+
+                        // Reenviar a todos los demás clientes de la sala
+                        DifundirMensaje("Alguien dice: " + mensajeRecibido);
+                    }
+                    else
+                    {
+                        break; // Si recibe null, el cliente se desconectó
+                    }
+                }
+            }
+            catch (Exception)
+            {
+              MessageBox.Show("Error con un cliente, posiblemente se desconectó o falló.");
+            }
+            finally
+            {
+                // Si el cliente se desconecta, lo quitamos de la lista
+                lock (lockClientes) { clientesConectados.Remove(clientWriter); }
+                rtbHistorial.Invoke((MethodInvoker)delegate {
+                    rtbHistorial.AppendText("Un cliente abandonó la sala.\r\n");
+                });
+                cliente.Close();
+            }
+        }
+
+        private async void DifundirMensaje(string mensaje)
+        {
+            List<StreamWriter> copiaClientes;
+
+            // Hacemos una copia rápida de la lista por seguridad
+            lock (lockClientes) { copiaClientes = new List<StreamWriter>(clientesConectados); }
+
+            foreach (var clientWriter in copiaClientes)
+            {
+                try
+                {
+                    await clientWriter.WriteLineAsync(mensaje);
+                }
+                catch
+                {
+                    
+                }
+            }
         }
 
         private string getIP()
@@ -94,15 +178,14 @@ namespace ChatSimple
                     string mensajeRecibido = await reader.ReadLineAsync();
                     if (mensajeRecibido != null)
                     {
-                        rtbHistorial.Invoke((MethodInvoker)delegate
-                        {
-                            rtbHistorial.AppendText("Extraño: "
-                                + mensajeRecibido + "\n");
+                        rtbHistorial.Invoke((MethodInvoker)delegate {
+                            rtbHistorial.AppendText(mensajeRecibido + "\r\n");
                         });
                     }
-
                 }
-            }
+            
+            
+        }
             catch (Exception)
             {
                 rtbHistorial.Invoke((MethodInvoker)delegate
@@ -114,24 +197,30 @@ namespace ChatSimple
 
         private async void btnEnviar_Click(object sender, EventArgs e)
         {
-            if (cliente != 
-                null && cliente.Connected && 
-                !string.IsNullOrWhiteSpace(txtMensaje.Text))
-            {
-                try { 
-                    string mensaje= txtMensaje.Text;
-                    await writer.WriteLineAsync(mensaje);
+            string mensaje = txtMensaje.Text;
+            if (string.IsNullOrWhiteSpace(mensaje)) return;
 
-                    rtbHistorial.AppendText("Yo: " + mensaje + "\n");
-                    txtMensaje.Clear();
+            try
+            {
+                if (esServidor)
+                {
+                    // Si soy el servidor, muestro mi mensaje y lo difundo a todos
+                    rtbHistorial.AppendText("Server Admin: " + mensaje + "\r\n");
+                    DifundirMensaje("Server Admin: " + mensaje);
                 }
-                catch (Exception ex) {
-                    MessageBox.Show("Error:" +
-                    ex.ToString()); }
+                else if (cliente != null && cliente.Connected)
+                {
+                    // Si soy cliente, le mando mi mensaje al servidor (y él se encargará de repartirlo)
+                    await writer.WriteLineAsync(mensaje);
+                    rtbHistorial.AppendText("Tú: " + mensaje + "\r\n");
+                }
+
+                txtMensaje.Clear();
             }
-            else
-                MessageBox.Show("No hay clientes conectados","Sistema",
-                    MessageBoxButtons .OK, MessageBoxIcon.Warning);
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al enviar: " + ex.Message);
+            }
         }
     }
 }
